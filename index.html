@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สรุปผลการตรวจสอบความปลอดภัยในการปฏิบัติงานประจำวัน</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Sarabun & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Sarabun', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .table-sticky-header thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    /* Custom scrollbar for smooth table viewing */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast / Notification Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300 transform translate-y-2 opacity-0">
+    <div id="toast-inner" class="flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium bg-slate-900 text-white border-slate-700">
+      <i id="toast-icon" data-lucide="info" class="w-4 h-4 shrink-0"></i>
+      <span id="toast-message">ข้อความแจ้งเตือน</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-medium">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>ชีต: สรุป • Google Sheet ID: 1FsYSiBmNh26IqRkFdcIAaqPRXZO3rGMzmJNrfrMeSD4</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            สรุปผลการตรวจสอบความปลอดภัยในการปฏิบัติงานประจำวัน
+          </h1>
+          <p class="text-sm text-slate-300">
+            ข้อมูลผู้ควบคุมงาน 32 ราย • 5 แบบฟอร์ม • อัปเดตข้อมูล ณ วันที่ <strong class="text-amber-300">28 ธ.ค. 2569</strong> (สะสมตั้งแต่ 1 ม.ค. 2569)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            href="https://docs.google.com/spreadsheets/d/1FsYSiBmNh26IqRkFdcIAaqPRXZO3rGMzmJNrfrMeSD4"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition border border-white/15"
+          >
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>เปิด Google Sheet</span>
+          </a>
+          <button
+            id="btn-export-csv"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>ส่งออก CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Google Sheet CSV Sync Bar -->
+      <div class="mt-5 pt-4 border-t border-white/10 flex flex-col md:flex-row md:items-center gap-3">
+        <div class="flex items-center gap-2 text-xs text-slate-300 shrink-0">
+          <i data-lucide="refresh-cw" class="w-4 h-4 text-blue-400"></i>
+          <span>อัปเดตสดจาก Google Sheet CSV URL:</span>
+        </div>
+        <div class="flex-1 flex flex-col sm:flex-row gap-2">
+          <input
+            id="sheet-csv-url"
+            type="url"
+            placeholder="https://docs.google.com/spreadsheets/d/1FsYSiBmNh26IqRkFdcIAaqPRXZO3rGMzmJNrfrMeSD4/export?format=csv&gid=0"
+            class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950/70 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-sync-sheet"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition cursor-pointer"
+            >
+              <i data-lucide="cloud-download" class="w-4 h-4"></i>
+              <span>ดึงข้อมูลสด</span>
+            </button>
+            <button
+              id="btn-reset-data"
+              type="button"
+              title="คืนค่าข้อมูลเริ่มต้น 32 ราย"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer"
+            >
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>คืนค่า</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Filter & Search Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Search -->
+        <div class="lg:col-span-5 relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="ค้นหาชื่อผู้ควบคุมงาน หรือสังกัด (เช่น ผกส., ผปบ., ชาญวิทย์)..."
+            class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          />
+          <button
+            id="btn-clear-search"
+            type="button"
+            title="ล้างคำค้นหา"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Affiliation Filter -->
+        <div class="lg:col-span-4">
+          <label for="filter-dept" class="sr-only">กรองตามสังกัด</label>
+          <div class="relative">
+            <i data-lucide="building-2" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <select
+              id="filter-dept"
+              class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="ALL">ทุกสังกัด / ตำแหน่ง (32 ราย)</option>
+              <option value="ผกส.">ผกส.</option>
+              <option value="ผปบ.">ผปบ.</option>
+              <option value="ผมต.">ผมต.</option>
+              <option value="ผคพ.">ผคพ.</option>
+              <option value="ผบส.">ผบส.</option>
+              <option value="ผบร.">ผบร.</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Today Status Filter -->
+        <div class="lg:col-span-3 flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <button
+            type="button"
+            data-status-filter="ALL"
+            class="status-filter-btn flex-1 py-1.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-900 shadow-sm transition cursor-pointer"
+          >
+            ทั้งหมด
+          </button>
+          <button
+            type="button"
+            data-status-filter="CHECKED"
+            class="status-filter-btn flex-1 py-1.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer"
+          >
+            ตรวจแล้ว
+          </button>
+          <button
+            type="button"
+            data-status-filter="UNCHECKED"
+            class="status-filter-btn flex-1 py-1.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer"
+          >
+            ยังไม่ตรวจ
+          </button>
+        </div>
+      </div>
+
+      <!-- Active filter summary -->
+      <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div id="filter-summary">แสดงผล 32 จาก 32 ราย</div>
+        <div id="data-source-badge" class="inline-flex items-center gap-1.5 text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full font-medium">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span>แหล่งข้อมูล: ข้อมูลฝังในระบบ (28 ธ.ค. 2569)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ผู้ควบคุมงานทั้งหมด</p>
+          <p id="kpi-total-supervisors" class="text-3xl font-bold text-slate-900 mt-1">32</p>
+          <p class="text-xs text-slate-500 mt-1">ครอบคลุม 6 สังกัด/ตำแหน่ง</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <i data-lucide="users" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ผู้ตรวจสอบวันนี้</p>
+          <p id="kpi-checked-today" class="text-3xl font-bold text-emerald-600 mt-1">0</p>
+          <p id="kpi-checked-pct" class="text-xs text-emerald-700 mt-1">0% ของผู้ควบคุมงาน</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ผู้ยังไม่ตรวจวันนี้</p>
+          <p id="kpi-unchecked-today" class="text-3xl font-bold text-rose-600 mt-1">0</p>
+          <p id="kpi-unchecked-pct" class="text-xs text-rose-700 mt-1">0% ของผู้ควบคุมงาน</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="clock-alert" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">ยอดตรวจสะสมรวม (5 แบบ)</p>
+          <p id="kpi-grand-total" class="text-3xl font-bold text-indigo-600 mt-1">0</p>
+          <p id="kpi-today-submissions" class="text-xs text-slate-500 mt-1">วันนี้ 0 ครั้ง • เดือนนี้ 0 ครั้ง</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Form Cumulative Totals Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span class="font-medium text-slate-700">ความพร้อมก่อนปฏิบัติงาน</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+        </div>
+        <div id="form-total-readiness" class="text-xl font-bold text-slate-900">0</div>
+        <div id="form-today-readiness" class="text-[11px] text-slate-400 mt-0.5">วันนี้: 0</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span class="font-medium text-slate-700">ตรวจยานพาหนะ</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        </div>
+        <div id="form-total-vehicle" class="text-xl font-bold text-slate-900">0</div>
+        <div id="form-today-vehicle" class="text-[11px] text-slate-400 mt-0.5">วันนี้: 0</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span class="font-medium text-slate-700">ตรวจเครนไฮดรอลิค</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+        </div>
+        <div id="form-total-crane" class="text-xl font-bold text-slate-900">0</div>
+        <div id="form-today-crane" class="text-[11px] text-slate-400 mt-0.5">วันนี้: 0</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span class="font-medium text-slate-700">ตรวจรถยก</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+        </div>
+        <div id="form-total-forklift" class="text-xl font-bold text-slate-900">0</div>
+        <div id="form-today-forklift" class="text-[11px] text-slate-400 mt-0.5">วันนี้: 0</div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm col-span-2 sm:col-span-1">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span class="font-medium text-slate-700">ทำ KYT</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        </div>
+        <div id="form-total-kyt" class="text-xl font-bold text-slate-900">0</div>
+        <div id="form-today-kyt" class="text-[11px] text-slate-400 mt-0.5">วันนี้: 0</div>
+      </div>
+    </section>
+
+    <!-- Today's Inspection Status Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Checked Today -->
+      <div class="bg-white rounded-2xl border border-emerald-200/90 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-5 py-4 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+              <i data-lucide="user-check" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-base font-bold text-emerald-950">ผู้ตรวจสอบวันนี้</h2>
+              <p class="text-xs text-emerald-700">รายชื่อผู้ควบคุมงานที่มียอดตรวจอย่างน้อย 1 แบบฟอร์ม</p>
+            </div>
+          </div>
+          <span id="badge-checked-count" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold">0 ราย</span>
+        </div>
+        <div id="checked-today-list" class="p-4 space-y-2.5 max-h-80 overflow-y-auto">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Unchecked Today -->
+      <div class="bg-white rounded-2xl border border-rose-200/90 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-5 py-4 bg-rose-50/70 border-b border-rose-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center">
+              <i data-lucide="user-x" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h2 class="text-base font-bold text-rose-950">ผู้ไม่ได้ตรวจสอบวันนี้</h2>
+              <p class="text-xs text-rose-700">รายชื่อผู้ควบคุมงานที่ยังไม่มียอดตรวจในวันนี้</p>
+            </div>
+          </div>
+          <span id="badge-unchecked-count" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-bold">0 ราย</span>
+        </div>
+        <div id="unchecked-today-list" class="p-4 flex flex-wrap gap-2 content-start max-h-80 overflow-y-auto">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Bar Chart -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">เปรียบเทียบผลงานสะสมรายบุคคล</h2>
+            <p class="text-xs text-slate-500">แสดงยอดรวม 5 แบบฟอร์ม (สะสมตั้งแต่ 1 ม.ค. 2569)</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start">
+            <button
+              type="button"
+              id="chart-mode-top15"
+              class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer"
+            >
+              Top 15
+            </button>
+            <button
+              type="button"
+              id="chart-mode-all"
+              class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              ทั้งหมด (ตามตัวกรอง)
+            </button>
+          </div>
+        </div>
+        <div class="relative h-80 sm:h-96">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Doughnut Chart -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-900">สัดส่วนแบบฟอร์ม 5 ประเภท</h2>
+          <p class="text-xs text-slate-500">คิดจากยอดตรวจสะสมรวมของกลุ่มที่เลือก</p>
+        </div>
+        <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+          <canvas id="doughnutChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detailed Table Section -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">ตารางรายละเอียดแยกตามแบบฟอร์มทั้ง 5 แบบ</h2>
+          <p class="text-xs text-slate-500 mt-0.5">คลิกที่แถวเพื่อดูรายละเอียดรายบุคคลครบทั้ง 3 ช่วงเวลา (สะสม / เดือนนี้ / วันนี้)</p>
+        </div>
+
+        <!-- Period Switcher -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start md:self-auto">
+          <button
+            type="button"
+            data-period="cum"
+            class="period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-sm transition cursor-pointer"
+          >
+            สะสม (1 ม.ค. 69)
+          </button>
+          <button
+            type="button"
+            data-period="month"
+            class="period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+          >
+            เดือนนี้
+          </button>
+          <button
+            type="button"
+            data-period="today"
+            class="period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+          >
+            วันนี้
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[600px] table-sticky-header">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-900 text-slate-100 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="px-3 py-3.5 text-center w-14">ลำดับ</th>
+              <th class="px-4 py-3.5 min-w-[210px]">ชื่อ - สกุล</th>
+              <th class="px-3 py-3.5 text-center">สังกัด</th>
+              <th class="px-3 py-3.5 text-center">สถานะวันนี้</th>
+              <th class="px-3 py-3.5 text-right cursor-pointer hover:bg-slate-800" data-sort="readiness">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>ความพร้อม</span>
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 opacity-70"></i>
+                </div>
+              </th>
+              <th class="px-3 py-3.5 text-right cursor-pointer hover:bg-slate-800" data-sort="vehicle">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>ยานพาหนะ</span>
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 opacity-70"></i>
+                </div>
+              </th>
+              <th class="px-3 py-3.5 text-right cursor-pointer hover:bg-slate-800" data-sort="crane">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>เครนไฮดรอลิค</span>
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 opacity-70"></i>
+                </div>
+              </th>
+              <th class="px-3 py-3.5 text-right cursor-pointer hover:bg-slate-800" data-sort="forklift">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>รถยก</span>
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 opacity-70"></i>
+                </div>
+              </th>
+              <th class="px-3 py-3.5 text-right cursor-pointer hover:bg-slate-800" data-sort="kyt">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>KYT</span>
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 opacity-70"></i>
+                </div>
+              </th>
+              <th class="px-4 py-3.5 text-right cursor-pointer hover:bg-slate-800 bg-slate-800/70" data-sort="total">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <span>รวม</span>
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 opacity-70"></i>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <!-- Populated dynamically -->
+          </tbody>
+          <tfoot id="table-foot" class="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900">
+            <!-- Populated dynamically -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>แดชบอร์ดสรุปผลการตรวจสอบความปลอดภัยในการปฏิบัติงานประจำวัน • อ้างอิงชีต "สรุป" (28 ธ.ค. 2569)</div>
+      <div>รองรับการค้นหา กรองสังกัด ส่งออก CSV และซิงก์ Google Sheet CSV</div>
+    </div>
+  </footer>
+
+  <!-- Individual Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modal-title" class="text-lg font-bold">รายละเอียดผู้ควบคุมงาน</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-300 mt-0.5">ลำดับ • สังกัด</p>
+        </div>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ข้อมูลผู้ควบคุมงานทั้ง 32 ราย (ฝังจากชีต สรุป ณ วันที่ 28 ธ.ค. 2569)
+     * โครงสร้างแต่ละฟอร์ม: [สะสมตั้งแต่ 1 ม.ค. 2569, เดือนนี้, วันนี้]
+     */
+    const INITIAL_DATA = [
+      { seq: 1, name: "นายอภิสิทธิ์ พร้อมมูล", dept: "ผกส.", readiness: [102,5,0], vehicle: [254,9,0], crane: [252,9,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 2, name: "นายธวัชชัย เพชรคง", dept: "ผกส.", readiness: [246,10,1], vehicle: [272,18,2], crane: [268,17,2], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 3, name: "นายชำนัญ หนูคง", dept: "ผกส.", readiness: [43,0,0], vehicle: [1,0,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 4, name: "นายกันตภณ สุขมาก", dept: "ผกส.", readiness: [22,0,0], vehicle: [233,11,1], crane: [230,10,1], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 5, name: "นายนัทธพงศ์ พฤกษสุวรรณ", dept: "ผปบ.", readiness: [190,1,0], vehicle: [145,2,0], crane: [156,2,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 6, name: "นายปิติวัฒน์ ชูยัง", dept: "ผปบ.", readiness: [151,6,1], vehicle: [287,13,1], crane: [287,13,1], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 7, name: "นายนนทภรณ์ นาคเวช", dept: "ผปบ.", readiness: [33,2,0], vehicle: [199,4,1], crane: [195,4,1], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 8, name: "นายธีรภัทร์ หนูคง", dept: "ผปบ.", readiness: [194,9,0], vehicle: [571,22,0], crane: [254,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 9, name: "นายวุฒิพงษ์ คงแก้ว", dept: "ผปบ.", readiness: [139,4,0], vehicle: [139,5,0], crane: [1,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 10, name: "นายจิรเศรษฐ์ เศรษฐกุล", dept: "ผปบ.", readiness: [210,7,0], vehicle: [246,8,1], crane: [229,18,1], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 11, name: "นายนันทวัฒน์ ภิวงค์", dept: "ผปบ.", readiness: [131,6,0], vehicle: [114,6,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 12, name: "นายปัณณธร พุฒโต", dept: "ผปบ.", readiness: [107,5,0], vehicle: [107,6,0], crane: [0,0,0], forklift: [0,0,0], kyt: [63,1,0] },
+      { seq: 13, name: "นายยิ่งศักดิ์ เอกพัฒนะพิสุทธิ์", dept: "ผปบ.", readiness: [8,0,0], vehicle: [118,8,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 14, name: "นายวีระพงศ์ ล้อมคง", dept: "ผปบ.", readiness: [52,0,0], vehicle: [0,0,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 15, name: "ว่าที่ ร.ต.ชาญวิทย์ ชัยเพชร", dept: "ผปบ.", readiness: [267,18,2], vehicle: [266,9,1], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 16, name: "นายจีระศักดิ์ กรเจริญพรพงศ์", dept: "ผปบ.", readiness: [65,4,0], vehicle: [65,4,0], crane: [1,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 17, name: "นายคำรณ ปานพูล", dept: "ผมต.", readiness: [217,9,0], vehicle: [214,9,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 18, name: "นายภาณุวิชญ์ คงวัดใหม่", dept: "ผมต.", readiness: [156,10,1], vehicle: [155,10,1], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 19, name: "นายจิรัฐิติ สุธีวโรดม", dept: "ผมต.", readiness: [12,0,0], vehicle: [11,0,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 20, name: "นายณัฐนันท์ สังขภิรมย์", dept: "ผมต.", readiness: [4,2,0], vehicle: [6,2,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 21, name: "นายสมพร มาชู", dept: "ผมต.", readiness: [211,8,1], vehicle: [212,8,1], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 22, name: "นายกสิณ รักราวี", dept: "ผมต.", readiness: [36,0,0], vehicle: [41,0,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 23, name: "นายบุญจริง แซ่อิ๋ว", dept: "ผมต.", readiness: [92,0,0], vehicle: [88,0,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 24, name: "นายมณีศักดิ์ อัครกุล", dept: "ผคพ.", readiness: [28,0,0], vehicle: [136,4,2], crane: [0,0,0], forklift: [0,0,0], kyt: [31,0,0] },
+      { seq: 25, name: "น.ส. อัจจริยา ส่งแสง", dept: "ผคพ.", readiness: [195,0,0], vehicle: [101,13,0], crane: [0,0,0], forklift: [0,0,0], kyt: [191,0,0] },
+      { seq: 26, name: "นายอุทธรณ์ ทองชุม", dept: "ผคพ.", readiness: [0,0,0], vehicle: [0,0,0], crane: [0,0,0], forklift: [223,0,0], kyt: [0,0,0] },
+      { seq: 27, name: "นายวุฒินันท์ พิชยมงคล", dept: "ผกส.", readiness: [0,0,0], vehicle: [322,3,1], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 28, name: "นายวริศ บุญอนันต์", dept: "ผบส.", readiness: [0,0,0], vehicle: [27,1,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 29, name: "นายอารักษ์ สังฆรักษ์", dept: "ผบส.", readiness: [0,0,0], vehicle: [24,0,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 30, name: "นายศิวกร ศิริพันธ์", dept: "ผบส.", readiness: [0,0,0], vehicle: [26,8,1], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 31, name: "นายอนุรักษ์ กำจร", dept: "ผบส.", readiness: [0,0,0], vehicle: [81,4,1], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] },
+      { seq: 32, name: "นางดวงกมล หวันดาเหร่", dept: "ผบร.", readiness: [0,0,0], vehicle: [47,6,0], crane: [0,0,0], forklift: [0,0,0], kyt: [0,0,0] }
+    ];
+
+    const PERIOD_INDEX = { cum: 0, month: 1, today: 2 };
+    const FORM_META = [
+      { key: 'readiness', label: 'ตรวจสอบความพร้อมก่อนออกปฏิบัติงาน', short: 'ความพร้อม', color: '#3b82f6' },
+      { key: 'vehicle',   label: 'ตรวจยานพาหนะ',                     short: 'ยานพาหนะ', color: '#10b981' },
+      { key: 'crane',     label: 'ตรวจเครนไฮดรอลิค',                 short: 'เครนไฮดรอลิค', color: '#f59e0b' },
+      { key: 'forklift',  label: 'ตรวจรถยก',                         short: 'รถยก', color: '#8b5cf6' },
+      { key: 'kyt',       label: 'ทำ KYT',                           short: 'KYT', color: '#f43f5e' }
+    ];
+
+    // State
+    let dataset = structuredClone(INITIAL_DATA);
+    let searchQuery = '';
+    let selectedDept = 'ALL';
+    let statusFilter = 'ALL'; // ALL | CHECKED | UNCHECKED
+    let activePeriod = 'cum'; // cum | month | today
+    let sortKey = 'total';
+    let sortDir = 'desc'; // asc | desc
+    let chartMode = 'top15'; // top15 | all
+
+    let barChartInstance = null;
+    let doughnutChartInstance = null;
+
+    // Helpers
+    const fmt = (n) => Number(n || 0).toLocaleString('th-TH');
+    const getTodayTotal = (row) =>
+      row.readiness[2] + row.vehicle[2] + row.crane[2] + row.forklift[2] + row.kyt[2];
+    const getPeriodTotal = (row, periodIdx) =>
+      row.readiness[periodIdx] + row.vehicle[periodIdx] + row.crane[periodIdx] + row.forklift[periodIdx] + row.kyt[periodIdx];
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+
+      inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ' + (
+        type === 'success' ? 'bg-emerald-900 text-emerald-50 border-emerald-700' :
+        type === 'error'   ? 'bg-rose-900 text-rose-50 border-rose-700' :
+        'bg-slate-900 text-white border-slate-700'
+      );
+
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 250);
+      }, 3400);
+    }
+
+    function getFilteredData() {
+      const q = searchQuery.trim().toLowerCase();
+      return dataset.filter((row) => {
+        const matchSearch = !q ||
+          row.name.toLowerCase().includes(q) ||
+          row.dept.toLowerCase().includes(q) ||
+          String(row.seq).includes(q);
+
+        const matchDept = selectedDept === 'ALL' || row.dept === selectedDept;
+
+        const todayCount = getTodayTotal(row);
+        const matchStatus =
+          statusFilter === 'ALL' ||
+          (statusFilter === 'CHECKED' && todayCount > 0) ||
+          (statusFilter === 'UNCHECKED' && todayCount === 0);
+
+        return matchSearch && matchDept && matchStatus;
+      });
+    }
+
+    function getSortedData(rows) {
+      const pIdx = PERIOD_INDEX[activePeriod];
+      return [...rows].sort((a, b) => {
+        let valA, valB;
+        if (sortKey === 'total') {
+          valA = getPeriodTotal(a, pIdx);
+          valB = getPeriodTotal(b, pIdx);
+        } else if (sortKey === 'seq') {
+          valA = a.seq;
+          valB = b.seq;
+        } else {
+          valA = a[sortKey][pIdx];
+          valB = b[sortKey][pIdx];
+        }
+        if (valA === valB) return a.seq - b.seq;
+        return sortDir === 'asc' ? valA - valB : valB - valA;
+      });
+    }
+
+    function renderKPIs(filteredRows) {
+      const totalSup = dataset.length;
+      const checkedToday = dataset.filter((r) => getTodayTotal(r) > 0);
+      const uncheckedToday = dataset.filter((r) => getTodayTotal(r) === 0);
+
+      const sumForm = (rows, key, idx) => rows.reduce((acc, r) => acc + (r[key][idx] || 0), 0);
+
+      const cumReadiness = sumForm(filteredRows, 'readiness', 0);
+      const cumVehicle   = sumForm(filteredRows, 'vehicle', 0);
+      const cumCrane     = sumForm(filteredRows, 'crane', 0);
+      const cumForklift  = sumForm(filteredRows, 'forklift', 0);
+      const cumKyt       = sumForm(filteredRows, 'kyt', 0);
+
+      const todayReadiness = sumForm(filteredRows, 'readiness', 2);
+      const todayVehicle   = sumForm(filteredRows, 'vehicle', 2);
+      const todayCrane     = sumForm(filteredRows, 'crane', 2);
+      const todayForklift  = sumForm(filteredRows, 'forklift', 2);
+      const todayKyt       = sumForm(filteredRows, 'kyt', 2);
+
+      const monthTotal = filteredRows.reduce((acc, r) => acc + getPeriodTotal(r, 1), 0);
+      const todayTotal = filteredRows.reduce((acc, r) => acc + getPeriodTotal(r, 2), 0);
+      const grandTotal = cumReadiness + cumVehicle + cumCrane + cumForklift + cumKyt;
+
+      document.getElementById('kpi-total-supervisors').textContent = fmt(totalSup);
+      document.getElementById('kpi-checked-today').textContent = fmt(checkedToday.length);
+      document.getElementById('kpi-unchecked-today').textContent = fmt(uncheckedToday.length);
+
+      const checkedPct = totalSup ? ((checkedToday.length / totalSup) * 100).toFixed(1) : 0;
+      const uncheckedPct = totalSup ? ((uncheckedToday.length / totalSup) * 100).toFixed(1) : 0;
+
+      document.getElementById('kpi-checked-pct').textContent = `${checkedPct}% ของผู้ควบคุมงาน`;
+      document.getElementById('kpi-unchecked-pct').textContent = `${uncheckedPct}% ของผู้ควบคุมงาน`;
+      document.getElementById('kpi-grand-total').textContent = fmt(grandTotal);
+      document.getElementById('kpi-today-submissions').textContent = `วันนี้ ${fmt(todayTotal)} ครั้ง • เดือนนี้ ${fmt(monthTotal)} ครั้ง`;
+
+      document.getElementById('form-total-readiness').textContent = fmt(cumReadiness);
+      document.getElementById('form-total-vehicle').textContent   = fmt(cumVehicle);
+      document.getElementById('form-total-crane').textContent     = fmt(cumCrane);
+      document.getElementById('form-total-forklift').textContent  = fmt(cumForklift);
+      document.getElementById('form-total-kyt').textContent       = fmt(cumKyt);
+
+      document.getElementById('form-today-readiness').textContent = `วันนี้: ${fmt(todayReadiness)}`;
+      document.getElementById('form-today-vehicle').textContent   = `วันนี้: ${fmt(todayVehicle)}`;
+      document.getElementById('form-today-crane').textContent     = `วันนี้: ${fmt(todayCrane)}`;
+      document.getElementById('form-today-forklift').textContent  = `วันนี้: ${fmt(todayForklift)}`;
+      document.getElementById('form-today-kyt').textContent       = `วันนี้: ${fmt(todayKyt)}`;
+
+      document.getElementById('filter-summary').textContent =
+        `แสดงผล ${filteredRows.length} จาก ${dataset.length} ราย`;
+    }
+
+    function renderTodayStatusLists(filteredRows) {
+      const checked = filteredRows.filter((r) => getTodayTotal(r) > 0);
+      const unchecked = filteredRows.filter((r) => getTodayTotal(r) === 0);
+
+      document.getElementById('badge-checked-count').textContent = `${checked.length} ราย`;
+      document.getElementById('badge-unchecked-count').textContent = `${unchecked.length} ราย`;
+
+      const checkedContainer = document.getElementById('checked-today-list');
+      if (checked.length === 0) {
+        checkedContainer.innerHTML = `<div class="text-sm text-slate-400 text-center py-8">ไม่พบผู้ตรวจสอบวันนี้ตามเงื่อนไขที่เลือก</div>`;
+      } else {
+        checkedContainer.innerHTML = checked.map((r) => {
+          const badges = FORM_META
+            .filter((f) => r[f.key][2] > 0)
+            .map((f) => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">${f.short}: ${r[f.key][2]}</span>`)
+            .join(' ');
+          return `
+            <button type="button" onclick="openDetailModal(${r.seq})" class="w-full text-left p-3 rounded-xl border border-slate-200/90 hover:border-emerald-400 hover:bg-emerald-50/40 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-semibold text-sm text-slate-900">
+                  <span class="text-slate-400 mr-1.5">${r.seq}.</span>${r.name}
+                  <span class="ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${r.dept}</span>
+                </div>
+                <span class="text-xs font-bold text-emerald-700 shrink-0">รวม ${getTodayTotal(r)} ครั้ง</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-1.5">${badges}</div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const uncheckedContainer = document.getElementById('unchecked-today-list');
+      if (unchecked.length === 0) {
+        uncheckedContainer.innerHTML = `<div class="w-full text-sm text-emerald-600 text-center py-8 font-medium">ครบถ้วน! ผู้ควบคุมงานตามตัวกรองตรวจสอบครบทุกคนแล้ว</div>`;
+      } else {
+        uncheckedContainer.innerHTML = unchecked.map((r) => `
+          <button type="button" onclick="openDetailModal(${r.seq})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-medium transition cursor-pointer">
+            <span class="text-rose-500 font-semibold">${r.seq}.</span>
+            <span>${r.name}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/80 text-rose-700 border border-rose-200">${r.dept}</span>
+          </button>
+        `).join('');
+      }
+    }
+
+    function renderCharts(filteredRows) {
+      // 1. Bar Chart (Cumulative 5 forms)
+      const ranked = [...filteredRows].sort((a, b) => getPeriodTotal(b, 0) - getPeriodTotal(a, 0));
+      const chartRows = chartMode === 'top15' ? ranked.slice(0, 15) : ranked;
+
+      const labels = chartRows.map((r) => {
+        const shortName = r.name.replace(/^(นาย|น\.ส\.|นาง|ว่าที่ ร\.ต\.)\s*/, '');
+        return `${r.seq}. ${shortName.split(' ')[0]}`;
+      });
+
+      const datasetsBar = FORM_META.map((f) => ({
+        label: f.short,
+        data: chartRows.map((r) => r[f.key][0]),
+        backgroundColor: f.color,
+        borderRadius: 4,
+        maxBarThickness: 28,
+      }));
+
+      if (barChartInstance) barChartInstance.destroy();
+      const barCtx = document.getElementById('barChart').getContext('2d');
+      barChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: { labels, datasets: datasetsBar },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Sarabun' } } },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0].dataIndex;
+                  const row = chartRows[idx];
+                  return `${row.seq}. ${row.name} (${row.dept})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { family: 'Sarabun', size: 11 } } },
+            y: { stacked: true, ticks: { font: { family: 'Sarabun' } } }
+          }
+        }
+      });
+
+      // 2. Doughnut Chart (Cumulative proportions)
+      const formSums = FORM_META.map((f) => filteredRows.reduce((acc, r) => acc + r[f.key][0], 0));
+      if (doughnutChartInstance) doughnutChartInstance.destroy();
+      const dCtx = document.getElementById('doughnutChart').getContext('2d');
+      doughnutChartInstance = new Chart(dCtx, {
+        type: 'doughnut',
+        data: {
+          labels: FORM_META.map((f) => f.short),
+          datasets: [{
+            data: formSums,
+            backgroundColor: FORM_META.map((f) => f.color),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { family: 'Sarabun', size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const total = formSums.reduce((a, b) => a + b, 0) || 1;
+                  const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                  return ` ${ctx.label}: ${fmt(ctx.parsed)} ครั้ง (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable(filteredRows) {
+      const pIdx = PERIOD_INDEX[activePeriod];
+      const sorted = getSortedData(filteredRows);
+      const tbody = document.getElementById('table-body');
+      const tfoot = document.getElementById('table-foot');
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">ไม่พบข้อมูลผู้ควบคุมงานที่ตรงกับเงื่อนไข</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = sorted.map((r) => {
+        const isCheckedToday = getTodayTotal(r) > 0;
+        const vReadiness = r.readiness[pIdx];
+        const vVehicle   = r.vehicle[pIdx];
+        const vCrane     = r.crane[pIdx];
+        const vForklift  = r.forklift[pIdx];
+        const vKyt       = r.kyt[pIdx];
+        const vTotal     = vReadiness + vVehicle + vCrane + vForklift + vKyt;
+
+        const cellNum = (val, highlight = false) =>
+          `<td class="px-3 py-3 text-right tabular-nums ${val === 0 ? 'text-slate-300' : highlight ? 'font-bold text-blue-700' : 'text-slate-700 font-medium'}">${fmt(val)}</td>`;
+
+        return `
+          <tr onclick="openDetailModal(${r.seq})" class="hover:bg-blue-50/50 transition cursor-pointer">
+            <td class="px-3 py-3 text-center text-slate-500 font-medium">${r.seq}</td>
+            <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${r.name}</td>
+            <td class="px-3 py-3 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">${r.dept}</span>
+            </td>
+            <td class="px-3 py-3 text-center whitespace-nowrap">
+              ${isCheckedToday
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">ตรวจแล้ว (${getTodayTotal(r)})</span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">ยังไม่ตรวจ</span>`
+              }
+            </td>
+            ${cellNum(vReadiness)}
+            ${cellNum(vVehicle)}
+            ${cellNum(vCrane)}
+            ${cellNum(vForklift)}
+            ${cellNum(vKyt)}
+            ${cellNum(vTotal, true)}
+          </tr>
+        `;
+      }).join('');
+
+      const sumCol = (key) => sorted.reduce((acc, r) => acc + (r[key][pIdx] || 0), 0);
+      const tReadiness = sumCol('readiness');
+      const tVehicle   = sumCol('vehicle');
+      const tCrane     = sumCol('crane');
+      const tForklift  = sumCol('forklift');
+      const tKyt       = sumCol('kyt');
+      const tGrand     = tReadiness + tVehicle + tCrane + tForklift + tKyt;
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="4" class="px-4 py-3.5 text-right">รวมทั้งหมด (${sorted.length} ราย)</td>
+          <td class="px-3 py-3.5 text-right tabular-nums">${fmt(tReadiness)}</td>
+          <td class="px-3 py-3.5 text-right tabular-nums">${fmt(tVehicle)}</td>
+          <td class="px-3 py-3.5 text-right tabular-nums">${fmt(tCrane)}</td>
+          <td class="px-3 py-3.5 text-right tabular-nums">${fmt(tForklift)}</td>
+          <td class="px-3 py-3.5 text-right tabular-nums">${fmt(tKyt)}</td>
+          <td class="px-4 py-3.5 text-right tabular-nums text-blue-700">${fmt(tGrand)}</td>
+        </tr>
+      `;
+    }
+
+    function openDetailModal(seq) {
+      const row = dataset.find((r) => r.seq === seq);
+      if (!row) return;
+
+      document.getElementById('modal-title').textContent = row.name;
+      document.getElementById('modal-subtitle').textContent = `ลำดับที่ ${row.seq} • สังกัด ${row.dept} • ยอดตรวจวันนี้: ${getTodayTotal(row)} ครั้ง`;
+
+      const rowsHtml = FORM_META.map((f) => {
+        const [cum, month, today] = row[f.key];
+        const totalRow = cum + month + today;
+        return `
+          <tr class="border-b border-slate-100 last:border-none">
+            <td class="py-2.5 pr-3 font-medium text-slate-800 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${f.color}"></span>
+              <span>${f.label}</span>
+            </td>
+            <td class="py-2.5 px-2 text-right font-bold text-slate-900 tabular-nums">${fmt(cum)}</td>
+            <td class="py-2.5 px-2 text-right text-slate-700 tabular-nums">${fmt(month)}</td>
+            <td class="py-2.5 pl-2 text-right font-semibold ${today > 0 ? 'text-emerald-600' : 'text-slate-400'} tabular-nums">${fmt(today)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const sumArr = (idx) => FORM_META.reduce((acc, f) => acc + row[f.key][idx], 0);
+
+      document.getElementById('modal-body').innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-xs text-slate-500 border-b border-slate-200">
+                <th class="pb-2 text-left">แบบฟอร์มตรวจสอบ</th>
+                <th class="pb-2 text-right">สะสม (1 ม.ค. 69)</th>
+                <th class="pb-2 text-right">เดือนนี้</th>
+                <th class="pb-2 text-right">วันนี้</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            <tfoot class="border-t-2 border-slate-200 font-bold text-slate-900">
+              <tr>
+                <td class="pt-2.5">รวมทั้งหมด</td>
+                <td class="pt-2.5 text-right text-blue-700 tabular-nums">${fmt(sumArr(0))}</td>
+                <td class="pt-2.5 text-right tabular-nums">${fmt(sumArr(1))}</td>
+                <td class="pt-2.5 text-right text-emerald-700 tabular-nums">${fmt(sumArr(2))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function exportCSV() {
+      const filtered = getFilteredData();
+      const headers = [
+        'ลำดับ','ชื่อ','สังกัด','สถานะวันนี้',
+        'ความพร้อม_สะสม','ความพร้อม_เดือนนี้','ความพร้อม_วันนี้',
+        'ยานพาหนะ_สะสม','ยานพาหนะ_เดือนนี้','ยานพาหนะ_วันนี้',
+        'เครนไฮดรอลิค_สะสม','เครนไฮดรอลิค_เดือนนี้','เครนไฮดรอลิค_วันนี้',
+        'รถยก_สะสม','รถยก_เดือนนี้','รถยก_วันนี้',
+        'KYT_สะสม','KYT_เดือนนี้','KYT_วันนี้'
+      ];
+
+      const lines = [headers.join(',')];
+      for (const r of filtered) {
+        const statusText = getTodayTotal(r) > 0 ? 'ตรวจแล้ว' : 'ยังไม่ตรวจ';
+        const vals = [
+          r.seq,
+          `"${r.name}"`,
+          r.dept,
+          statusText,
+          ...r.readiness,
+          ...r.vehicle,
+          ...r.crane,
+          ...r.forklift,
+          ...r.kyt
+        ];
+        lines.push(vals.join(','));
+      }
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'สรุปผลการตรวจสอบความปลอดภัย_2569-12-28.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`ส่งออก CSV เรียบร้อย (${filtered.length} ราย)`, 'success');
+    }
+
+    // Simple CSV parser for live Google Sheet sync
+    function parseCSVLine(line) {
+      const result = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    async function syncFromGoogleSheet() {
+      const urlInput = document.getElementById('sheet-csv-url');
+      const url = urlInput.value.trim();
+      if (!url) {
+        showToast('กรุณากรอก Google Sheet CSV Export URL ก่อน', 'error');
+        return;
+      }
+
+      try {
+        showToast('กำลังดึงข้อมูลจาก Google Sheet...', 'info');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length < 2) throw new Error('ไม่พบแถวข้อมูลใน CSV');
+
+        const parsed = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCSVLine(lines[i]);
+          if (cols.length < 18) continue;
+          const seq = parseInt(cols[0], 10);
+          if (Number.isNaN(seq)) continue;
+          const rawName = cols[1] || '';
+          const deptMatch = rawName.match(/\(([^)]+)\)/);
+          const dept = deptMatch ? deptMatch[1] : (cols[2] || 'อื่นๆ');
+          const cleanName = rawName.replace(/\s*\([^)]+\)\s*/, '').trim();
+          const num = (idx) => parseInt((cols[idx] || '0').replace(/,/g, ''), 10) || 0;
+
+          parsed.push({
+            seq,
+            name: cleanName,
+            dept,
+            readiness: [num(2), num(3), num(4)],
+            vehicle:   [num(5), num(6), num(7)],
+            crane:     [num(8), num(9), num(10)],
+            forklift:  [num(11), num(12), num(13)],
+            kyt:       [num(14), num(15), num(16)],
+          });
+        }
+
+        if (parsed.length === 0) throw new Error('รูปแบบคอลัมน์ CSV ไม่ตรงกับโครงสร้างที่คาดไว้');
+
+        dataset = parsed;
+        document.getElementById('data-source-badge').innerHTML =
+          `<i data-lucide="cloud-check" class="w-3.5 h-3.5"></i><span>แหล่งข้อมูล: ซิงก์สดจาก Google Sheet (${parsed.length} ราย)</span>`;
+        lucide.createIcons();
+        renderAll();
+        showToast(`อัปเดตข้อมูลสดสำเร็จ (${parsed.length} ราย)`, 'success');
+      } catch (err) {
+        showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message} (ตรวจสอบการแชร์ Sheet เป็น Public CSV)`, 'error');
+      }
+    }
+
+    function renderAll() {
+      const filtered = getFilteredData();
+      renderKPIs(filtered);
+      renderTodayStatusLists(filtered);
+      renderCharts(filtered);
+      renderTable(filtered);
+      lucide.createIcons();
+    }
+
+    // Event Listeners
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      document.getElementById('btn-clear-search').classList.toggle('hidden', !searchQuery);
+      renderAll();
+    });
+
+    document.getElementById('btn-clear-search').addEventListener('click', () => {
+      const inp = document.getElementById('search-input');
+      inp.value = '';
+      searchQuery = '';
+      document.getElementById('btn-clear-search').classList.add('hidden');
+      renderAll();
+    });
+
+    document.getElementById('filter-dept').addEventListener('change', (e) => {
+      selectedDept = e.target.value;
+      renderAll();
+    });
+
+    document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        statusFilter = btn.dataset.statusFilter;
+        document.querySelectorAll('.status-filter-btn').forEach((b) => {
+          const active = b.dataset.statusFilter === statusFilter;
+          b.className = `status-filter-btn flex-1 py-1.5 px-2.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ${
+            active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.period-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activePeriod = btn.dataset.period;
+        document.querySelectorAll('.period-btn').forEach((b) => {
+          const active = b.dataset.period === activePeriod;
+          b.className = `period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (sortKey === key) {
+          sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          sortKey = key;
+          sortDir = 'desc';
+        }
+        renderAll();
+      });
+    });
+
+    document.getElementById('chart-mode-top15').addEventListener('click', () => {
+      chartMode = 'top15';
+      document.getElementById('chart-mode-top15').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer';
+      document.getElementById('chart-mode-all').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+      renderCharts(getFilteredData());
+    });
+
+    document.getElementById('chart-mode-all').addEventListener('click', () => {
+      chartMode = 'all';
+      document.getElementById('chart-mode-all').className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer';
+      document.getElementById('chart-mode-top15').className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+      renderCharts(getFilteredData());
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+    document.getElementById('btn-sync-sheet').addEventListener('click', syncFromGoogleSheet);
+    document.getElementById('btn-reset-data').addEventListener('click', () => {
+      dataset = structuredClone(INITIAL_DATA);
+      document.getElementById('data-source-badge').innerHTML =
+        `<i data-lucide="database" class="w-3.5 h-3.5"></i><span>แหล่งข้อมูล: ข้อมูลฝังในระบบ (28 ธ.ค. 2569)</span>`;
+      renderAll();
+      showToast('คืนค่าข้อมูลเริ่มต้น 32 รายเรียบร้อย', 'info');
+    });
+
+    const closeModal = () => {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('detail-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'detail-modal') closeModal();
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
